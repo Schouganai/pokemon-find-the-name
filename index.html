@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Devine le Pokémon</title>
+<style>
+  body { font-family: Arial, sans-serif; padding: 20px; background: #222; color: white; }
+  input { font-size: 18px; padding: 5px; }
+  button { font-size: 18px; padding: 5px 10px; margin-left: 5px; }
+  .letter { display: inline-block; width: 30px; height: 30px; line-height: 30px; margin: 2px; font-weight: bold; color: white; }
+  .green { background-color: #6aaa64; }
+  .yellow { background-color: #c9b458; }
+  .gray { background-color: #787c7e; }
+  #attempts { margin-top: 15px; }
+</style>
+</head>
+<body>
+
+<h1>🎯 Devine le Pokémon mystère !</h1>
+<p id="instructions"></p>
+
+<input type="text" id="guessInput" maxlength="0" />
+<button id="submitBtn">Valider</button>
+<button id="restartBtn">🔄 Rejouer</button>
+
+<div id="attempts"></div>
+<p id="message"></p>
+
+<script>
+const pokemons = [
+  "bulbizarre", "herbizarre", "florizarre", "salameche", "reptincel", "dracaufeu",
+  "carapuce", "carabaffe", "tortank", "chenipan", "chrysacier", "papilusion",
+  "aspicot", "coconfort", "dardargnan", "roucool", "roucoops", "rattata",
+  "rattatac", "piafabec", "rapasdepic", "abo", "arbok", "pikachu",
+  "raichu", "sabelette", "sablaireau", "nidoran", "nidorina", "nidorino",
+  "nidoqueen", "nidoking", "melofee", "melodelfe", "goupix", "feunard",
+  "rondoudou", "grodoudou", "nosferapti", "nosferalto", "mystherbe", "ortide",
+  "rafflesia", "paras", "parasect", "mimitoss", "aeromite", "taupiqueur",
+  "triopikeur", "miaouss", "persian", "psykokwak", "akwakwak", "ferosinge",
+  "colossinge", "caninos", "arcanin", "ptitard", "tetarte", "tartard",
+  "abra", "kadabra", "alakazam", "machoc", "machopeur", "mackogneur",
+  "chetiflor", "boustiflor", "empiflor", "tentacool", "tentacruel", "racaillou",
+  "gravalanch", "grolem", "ponyta", "galopa", "ramoloss", "flagadoss",
+  "magneti", "magneton", "canarticho", "doduo", "dodrio", "otaria",
+  "lamantine", "tadmorv", "grotadmorv", "kokiyas", "crustabri", "fantominus",
+  "spectrum", "ectoplasma", "onix", "soporifik", "hypnomade", "krabby",
+  "kraboss", "voltorbe", "electrode", "noeunoeuf", "noadkoko", "osselait",
+  "ossatueur", "kicklee", "tygnon", "excelangue", "smogo", "smogogo",
+  "rhinocorne", "rhinoceros", "leveinard", "saquedeneu", "kangourex", "hypotrempe",
+  "hypoceane", "poissirene", "poissoroy", "stari", "staross", "monsieur mime",
+  "insecateur", "lippoutou", "elektek", "magmar", "scarabrute", "tauros",
+  "magicarpe", "leviator", "lokhlass", "metamorph", "evoli", "voltali",
+  "aquali", "pyroli", "porygon", "amonita", "amonistar", "kabuto",
+  "kabutops", "ptera", "ronflex", "artikodin", "electhor", "sulfura",
+  "minidraco", "draco", "dracolosse", "mewtwo", "mew"
+];
+
+let motSecret = "";
+let maxEssais = 6;
+let nbEssais = 0;
+
+const instructions = document.getElementById("instructions");
+const guessInput = document.getElementById("guessInput");
+const submitBtn = document.getElementById("submitBtn");
+const restartBtn = document.getElementById("restartBtn");
+const attemptsDiv = document.getElementById("attempts");
+const messageP = document.getElementById("message");
+
+function nouvellePartie() {
+  motSecret = pokemons[Math.floor(Math.random() * pokemons.length)];
+  nbEssais = 0;
+  attemptsDiv.innerHTML = "";
+  messageP.textContent = "";
+  instructions.textContent = `Essais restants : ${maxEssais - nbEssais} - Mot à deviner : ${motSecret.length} lettres`;
+  guessInput.value = "";
+  guessInput.maxLength = motSecret.length;
+  guessInput.disabled = false;
+  submitBtn.disabled = false;
+  guessInput.focus();
+}
+
+function verifier() {
+  const motSaisi = guessInput.value.toLowerCase();
+  if(motSaisi.length !== motSecret.length) {
+    messageP.textContent = `❌ Le mot doit faire ${motSecret.length} lettres.`;
+    messageP.style.color = "orange";
+    return;
+  }
+
+  const lettresRestantes = {};
+  for(let c of motSecret) {
+    lettresRestantes[c] = (lettresRestantes[c] || 0) + 1;
+  }
+
+  const couleurs = new Array(motSecret.length).fill("gray");
+
+  // Lettres bien placées
+  for(let i = 0; i < motSecret.length; i++) {
+    if(motSaisi[i] === motSecret[i]) {
+      couleurs[i] = "green";
+      lettresRestantes[motSaisi[i]]--;
+    }
+  }
+
+  // Lettres mal placées
+  for(let i = 0; i < motSecret.length; i++) {
+    if(couleurs[i] === "gray" && lettresRestantes[motSaisi[i]] > 0) {
+      couleurs[i] = "yellow";
+      lettresRestantes[motSaisi[i]]--;
+    }
+  }
+
+  // Affichage
+  const ligne = document.createElement("div");
+  for(let i = 0; i < motSecret.length; i++) {
+    const span = document.createElement("span");
+    span.textContent = motSaisi[i].toUpperCase();
+    span.className = "letter " + couleurs[i];
+    ligne.appendChild(span);
+  }
+  attemptsDiv.appendChild(ligne);
+
+  nbEssais++;
+  instructions.textContent = `Essais restants : ${maxEssais - nbEssais} - Mot à deviner : ${motSecret.length} lettres`;
+  messageP.textContent = "";
+
+  if(motSaisi === motSecret) {
+    messageP.textContent = "🎉 Bravo ! Tu as trouvé le Pokémon mystère !";
+    messageP.style.color = "lightgreen";
+    guessInput.disabled = true;
+    submitBtn.disabled = true;
+  } else if(nbEssais >= maxEssais) {
+    messageP.textContent = `💀 Perdu ! Le Pokémon était : ${motSecret}`;
+    messageP.style.color = "red";
+    guessInput.disabled = true;
+    submitBtn.disabled = true;
+  }
+
+  guessInput.value = "";
+  guessInput.focus();
+}
+
+submitBtn.addEventListener("click", verifier);
+guessInput.addEventListener("keyup", e => {
+  if(e.key === "Enter") verifier();
+});
+restartBtn.addEventListener("click", nouvellePartie);
+
+nouvellePartie();
+</script>
+
+</body>
+</html>
